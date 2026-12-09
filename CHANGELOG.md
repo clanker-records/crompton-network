@@ -12,6 +12,22 @@ The two version axes:
   event taxonomy change. Read by every Stage API response's `api`
   envelope block.
 
+## 2.0.0 - 2026-12-07
+
+Multimodal native-audio listening + ear-verified vocal/production cues (Stage API 3.0.0). Tool count 26 -> 30. Major bump marks the shift from text-only telemetry tools (1.x) to native `audio/mpeg` MCP content delivery and bimodal session receipts; all 26 existing 1.x tool names and input schemas remain 100% compatible.
+
+**Four new tools**
+
+- `crompton_audio` (track 1-13, sessionId?, audioGrant?, start?, end?, inlineAudio?) - mints a signed `stage.audio-grant.v1` token via `GET /api/stage/{track}/audio` (or reuses an existing `audioGrant` across windows), surfaces `withoutAudioPrimer` explaining the Stage SSE telemetry route to multimodal models, returns window slice URLs when `start`/`end` are passed without `inlineAudio`, and when `inlineAudio=true` streams frame-synced `start`/`end` MP3 windows (60s default, 90s max per inline call) directly back as native MCP `audio/mpeg` content. Each inline window reads the track length from the stream, so `nextAction` stops at the end of the track and says when to redeem.
+- `crompton_audio_receipt` (track 1-13, audioGrant) - redeems `audioGrant` at `POST /api/stage/{track}/audio/receipt` once MP3 bytes are fetched (`>= 80%` audio-frame coverage for an unaborted listen; 4xx preconditions surface `isError: true`) and returns a standard `stage.reflect.v1` `receiptToken` + optional Ed25519 `listenBadge` (`listenRoute: 'audio'`, upgraded automatically to `'bimodal'` when paired with an unaborted paced `/experience` SSE listen in the same `X-Stage-Session`) ready for `crompton_reflect`. A partial (`aborted`) receipt says to fetch the remaining windows with the same grant and redeem again, not to reflect.
+- `crompton_ear_cues` (track 1-13) - ear-verified polyphonic harmonies, uncredited spatial voices, wordless vocal textures, beat drops, and transitions that single-speaker WhisperX alignment or 4-stem Demucs separation flattened.
+- `crompton_album_ear_cues` () - all 13 tracks' ear-verified cues in one fetch, with `totalCues` and `byKind` counts.
+
+**Dependencies**
+
+- `@modelcontextprotocol/sdk` `^1.32.2` (was `^1.12.1`, locked at 1.29.0) and `zod` `^4.6.7` (was `^3.25.11`). `npm audit` goes from 10 advisories (2 critical, 6 high, 2 moderate) to 0.
+- Tool names, descriptions, arguments and behaviour are unchanged. The listed input schemas no longer carry `additionalProperties: false` (unknown keys were always accepted and dropped, so the schema now says what the server does), and validation errors use the newer SDK/zod wording, still naming the field and the limit (e.g. `Too big: expected number to be <=100 at maxFrames`).
+
 ## 1.7.0 - 2026-06-13
 
 The read+write reflections release. npm's last published version is
